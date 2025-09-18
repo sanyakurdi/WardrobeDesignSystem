@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Шкафы-Купе на Заказ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
+    <link href="/css/site.css" rel="stylesheet" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #0D6EFD;">
+            <div class="container">
+                <a class="navbar-brand" href="/">Шкафы-Купе</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Wardrobe">Шкафы</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/Order">Заказы</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#userGuideModal">Руководство</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container my-4">
+        <main role="main" class="pb-3">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- Модальное окно для руководства пользователя -->
+    <div class="modal fade" id="userGuideModal" tabindex="-1" aria-labelledby="userGuideModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userGuideModalLabel">Руководство пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <h6>Добро пожаловать в систему проектирования шкафов-купе!</h6>
+                    <p>Эта система позволяет создавать, редактировать и удалять проекты шкафов-купе, а также оформлять заказы. Ниже приведена инструкция по работе с программой.</p>
+
+                    <h6>1. Создание шкафа</h6>
+                    <ul>
+                        <li>Перейдите в раздел "Шкафы" или нажмите "Создать шкаф" на главной странице.</li>
+                        <li>
+                            Заполните параметры шкафа:
+                            <ul>
+                                <li><strong>Размеры:</strong> Укажите ширину (30–500 см), высоту (100–350 см) и глубину (30–100 см). Используйте только числа.</li>
+                                <li><strong>Конструкция:</strong> Выберите наличие пола (+10%), потолка (+10%), задней стенки (+15%) или антресолей (+20%).</li>
+                                <li><strong>Двери:</strong> У <strong>Укажите количество дверей (1–10).</strong></li>
+                                <li><strong>Материалы и цвет:</strong> Выберите материал и укажите цвет.</li>
+                                <li><strong>Внутреннее наполнение:</strong> Опишите полки, штанги и другие элементы (опционально).</li>
+                            </ul>
+                        </li>
+                        <li>Нажмите "Создать". Система рассчитает стоимость на основе площади и выбранных опций.</li>
+                        <li>После создания вы увидите финальную стоимость и сможете просмотреть эскиз шкафа.</li>
+                    </ul>
+
+                    <h6>2. Просмотр и редактирование шкафов</h6>
+                    <ul>
+                        <li>В разделе "Шкафы" отображается список всех созданных шкафов.</li>
+                        <li>Нажмите на эскиз, чтобы открыть его в увеличенном виде.</li>
+                        <li>Используйте кнопки "Редактировать" или "Удалить" для изменения или удаления шкафа.</li>
+                    </ul>
+
+                    <h6>3. Оформление заказа</h6>
+                    <ul>
+                        <li>Перейдите в раздел "Заказы" или нажмите "Оформить заказ" на главной странице.</li>
+                        <li>Укажите данные клиента и добавьте созданные шкафы к заказу.</li>
+                        <li>Сохраните заказ. Общая стоимость заказа будет рассчитана автоматически.</li>
+                    </ul>
+
+                    <h6>4. Управление заказами</h6>
+                    <ul>
+                        <li>В разделе "Заказы" вы можете просматривать, редактировать или удалять заказы.</li>
+                        <li>При редактировании заказа можно добавлять или удалять шкафы.</li>
+                    </ul>
+
+                    <h6>5. Полезные советы</h6>
+                    <ul>
+                        <li>Проверяйте правильность введенных размеров, чтобы избежать ошибок в расчетах.</li>
+                        <li>Используйте поле "Внутреннее наполнение" для детального описания, чтобы эскиз был точнее.</li>
+                        <li>Если материал не отображается, обратитесь к администратору для добавления новых материалов.</li>
+                    </ul>
+
+                    <p>Если у вас возникли вопросы, обратитесь к администратору системы.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer style="position: fixed; bottom: 0; width: 100%; background-color: #FFF; color: #000; text-align: center; padding: 10px 0; font-family: Arial, sans-serif; font-size: 14px;">
+        © 2025 Мебельные Решения
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,342 @@
+﻿@model IEnumerable<WardrobeDesignSystem.Models.Wardrobe>
+
+<h1>Список шкафов</h1>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Размеры (см)</th>
+            <th>Конструкция</th>
+            <th>Материал</th>
+            <th>Цвет</th>
+            <th>Внутреннее наполнение</th>
+            <th>Стоимость</th>
+            <th>Заказ</th>
+            <th>Эскиз</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Width x @item.Height x @item.Depth</td>
+                <td>
+                    <div>Пол: @(item.HasFloor ? "Да" : "Нет")</div>
+                    <div>Потолок: @(item.HasCeiling ? "Да" : "Нет")</div>
+                    <div>Задняя стенка: @(item.HasBackWall ? "Да" : "Нет")</div>
+                    <div>Антресоли: @(item.HasMezzanine ? "Да" : "Нет")</div>
+                </td>
+                <td>@item.Material</td>
+                <td>@item.Color</td>
+                <td>
+                    @{
+                        var components = new List<string>();
+                        if (item.HasInternalLighting) components.Add("Внутреннее освещение");
+                        if (item.HasClothingRod) components.Add("Штанга для вешалок");
+                        if (item.HasMirror) components.Add("Зеркало");
+                        if (item.HasBuiltInSocket) components.Add("Встроенная розетка");
+                        if (item.HasPullOutIroningBoard) components.Add("Выдвижная гладильная доска");
+                        var componentsText = components.Any() ? string.Join(", ", components) : "Не указано";
+                    }
+                    @componentsText
+                </td>
+                <td>@item.TotalCost руб.</td>
+                <td>@(item.Order != null ? item.Order.ClientName : "Не привязан")</td>
+                <td>
+                    <div class="wardrobe-sketch"
+                         id="sketch-@item.Id"
+                         onclick="showLargeSketch(@item.Id)"
+                         data-width="@item.Width"
+                         data-height="@item.Height"
+                         data-depth="@item.Depth"
+                         data-door-count="@item.DoorCount"
+                         data-has-floor="@item.HasFloor"
+                         data-has-ceiling="@item.HasCeiling"
+                         data-has-back-wall="@item.HasBackWall"
+                         data-has-mezzanine="@item.HasMezzanine"
+                         data-has-internal-lighting="@item.HasInternalLighting"
+                         data-has-clothing-rod="@item.HasClothingRod"
+                         data-has-mirror="@item.HasMirror"
+                         data-has-built-in-socket="@item.HasBuiltInSocket"
+                         data-has-pull-out-ironing-board="@item.HasPullOutIroningBoard"
+                         data-color="@item.Color"
+                         style="width: 300px; height: 350px; cursor: pointer;">
+                    </div>
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Редактировать</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Удалить</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<a asp-action="Create" class="btn btn-primary">Создать шкаф</a>
+
+<!-- Модальное окно для большого эскиза -->
+<div class="modal fade" id="largeSketchModal" tabindex="-1" aria-labelledby="largeSketchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="largeSketchModalLabel">Эскиз шкафа</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="large-sketch-container" style="width: 400px; height: 400px; margin: 0 auto;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/konva@9.3.6/konva.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Сопоставление цветов с HEX-кодами
+        const colorMap = {
+            'Белый': '#FFFFFF',
+            'Черный': '#000000',
+            'Серый': '#808080',
+            'Красный': '#FF0000',
+            'Синий': '#0000FF',
+            'Зеленый': '#008000',
+            'Дуб': '#8B4513',
+            'Орех': '#5C4033'
+        };
+
+        // Функция для рисования эскиза
+        function drawSketch(containerId, width, height, depth, doorCount, hasFloor, hasCeiling, hasBackWall, hasMezzanine, hasInternalLighting, hasClothingRod, hasMirror, hasBuiltInSocket, hasPullOutIroningBoard, color, canvasWidth, canvasHeight) {
+            console.log(`Drawing sketch for ${containerId}: width=${width}, height=${height}, depth=${depth}, doorCount=${doorCount}, color=${color}`);
+
+            try {
+                var stage = new Konva.Stage({
+                    container: containerId,
+                    width: canvasWidth,
+                    height: canvasHeight
+                });
+
+                var layer = new Konva.Layer();
+                stage.add(layer);
+
+                // Фоновый прямоугольник для холста
+                var background = new Konva.Rect({
+                    x: 0,
+                    y: 0,
+                    width: canvasWidth,
+                    height: canvasHeight,
+                    fill: '#ffffff'
+                });
+                layer.add(background);
+
+                // Резервируем место для текста (4 строки)
+                var textHeight = canvasWidth === 400 ? 60 : 50;
+
+                // Масштабирование с учетом высоты текста
+                var scale = Math.min((canvasWidth - 80) / width, (canvasHeight - 80 - textHeight) / height);
+                var scaledWidth = width * scale;
+                var scaledHeight = height * scale;
+
+                // Центрирование
+                var xOffset = (canvasWidth - scaledWidth) / 2;
+                var yOffset = (canvasHeight - scaledHeight - textHeight) / 2;
+
+                // Основной прямоугольник шкафа
+                var rect = new Konva.Rect({
+                    x: xOffset,
+                    y: yOffset,
+                    width: scaledWidth,
+                    height: scaledHeight,
+                    stroke: hasBackWall ? '#000000' : '#000000',
+                    strokeWidth: hasBackWall ? 6 : 3,
+                    fill: colorMap[color] || '#ffffff'
+                });
+                layer.add(rect);
+
+                // Пол и потолок
+                if (hasFloor) {
+                    var floor = new Konva.Rect({
+                        x: xOffset,
+                        y: yOffset + scaledHeight - 3,
+                        width: scaledWidth,
+                        height: 3,
+                        fill: '#000000'
+                    });
+                    layer.add(floor);
+                }
+                if (hasCeiling) {
+                    var ceiling = new Konva.Rect({
+                        x: xOffset,
+                        y: yOffset,
+                        width: scaledWidth,
+                        height: 3,
+                        fill: '#000000'
+                    });
+                    layer.add(ceiling);
+                }
+
+                // Антресоли
+                if (hasMezzanine) {
+                    var mezzanineHeight = scaledHeight * 0.2;
+                    var mezzanine = new Konva.Rect({
+                        x: xOffset,
+                        y: yOffset,
+                        width: scaledWidth,
+                        height: mezzanineHeight,
+                        stroke: '#000000',
+                        strokeWidth: 3,
+                        fill: colorMap[color] || '#ffffff'
+                    });
+                    layer.add(mezzanine);
+                }
+
+                // Двери
+                if (doorCount > 0) {
+                    var doorWidth = scaledWidth / doorCount;
+                    for (var i = 1; i < doorCount; i++) {
+                        var line = new Konva.Line({
+                            points: [
+                                xOffset + i * doorWidth, yOffset,
+                                xOffset + i * doorWidth, yOffset + scaledHeight
+                            ],
+                            stroke: '#000000',
+                            strokeWidth: 3
+                        });
+                        layer.add(line);
+                    }
+                }
+
+                // Внутреннее наполнение (только штанга)
+                if (hasClothingRod) {
+                    var rod = new Konva.Line({
+                        points: [
+                            xOffset + 10, yOffset + scaledHeight * 0.3,
+                            xOffset + scaledWidth - 10, yOffset + scaledHeight * 0.3
+                        ],
+                        stroke: '#000000',
+                        strokeWidth: 3
+                    });
+                    layer.add(rod);
+                }
+
+                // Текст с цветом (снизу, первая строка)
+                var colorText = new Konva.Text({
+                    x: xOffset,
+                    y: yOffset + scaledHeight + 5,
+                    width: scaledWidth,
+                    text: `Цвет: ${color}`,
+                    fontSize: canvasWidth === 400 ? 14 : 10,
+                    fill: '#000000',
+                    align: 'center'
+                });
+                layer.add(colorText);
+
+                // Текст с шириной (снизу, вторая строка)
+                var widthText = new Konva.Text({
+                    x: xOffset,
+                    y: yOffset + scaledHeight + 20,
+                    width: scaledWidth,
+                    text: `Ширина: ${width} см`,
+                    fontSize: canvasWidth === 400 ? 14 : 10,
+                    fill: '#000000',
+                    align: 'center'
+                });
+                layer.add(widthText);
+
+                // Текст с высотой (снизу, третья строка)
+                var heightText = new Konva.Text({
+                    x: xOffset,
+                    y: yOffset + scaledHeight + 35,
+                    width: scaledWidth,
+                    text: `Высота: ${height} см`,
+                    fontSize: canvasWidth === 400 ? 14 : 10,
+                    fill: '#000000',
+                    align: 'center'
+                });
+                layer.add(heightText);
+
+                // Текст с глубиной (снизу, четвертая строка)
+                var depthText = new Konva.Text({
+                    x: xOffset,
+                    y: yOffset + scaledHeight + 50,
+                    width: scaledWidth,
+                    text: `Глубина: ${depth} см`,
+                    fontSize: canvasWidth === 400 ? 14 : 10,
+                    fill: '#000000',
+                    align: 'center'
+                });
+                layer.add(depthText);
+
+                layer.draw();
+                console.log(`Sketch drawn successfully for ${containerId}`);
+            } catch (error) {
+                console.error(`Error drawing sketch for ${containerId}:`, error);
+            }
+        }
+
+        // Отрисовка эскизов в таблице
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.wardrobe-sketch').forEach(function (container) {
+                var id = container.id;
+                var width = parseFloat(container.dataset.width) || 100;
+                var height = parseFloat(container.dataset.height) || 100;
+                var depth = parseFloat(container.dataset.depth) || 50;
+                var doorCount = parseInt(container.dataset.doorCount) || 0;
+                var hasFloor = container.dataset.hasFloor === 'True';
+                var hasCeiling = container.dataset.hasCeiling === 'True';
+                var hasBackWall = container.dataset.hasBackWall === 'True';
+                var hasMezzanine = container.dataset.hasMezzanine === 'True';
+                var hasInternalLighting = container.dataset.hasInternalLighting === 'True';
+                var hasClothingRod = container.dataset.hasClothingRod === 'True';
+                var hasMirror = container.dataset.hasMirror === 'True';
+                var hasBuiltInSocket = container.dataset.hasBuiltInSocket === 'True';
+                var hasPullOutIroningBoard = container.dataset.hasPullOutIroningBoard === 'True';
+                var color = container.dataset.color || 'Белый';
+
+                drawSketch(id, width, height, depth, doorCount, hasFloor, hasCeiling, hasBackWall, hasMezzanine, hasInternalLighting, hasClothingRod, hasMirror, hasBuiltInSocket, hasPullOutIroningBoard, color, 300, 350);
+            });
+        });
+
+        // Функция для показа большого эскиза в модальном окне
+        function showLargeSketch(id) {
+            var container = document.getElementById('sketch-' + id);
+            if (!container) {
+                console.error(`Container sketch-${id} not found`);
+                return;
+            }
+
+            var width = parseFloat(container.dataset.width) || 100;
+            var height = parseFloat(container.dataset.height) || 100;
+            var depth = parseFloat(container.dataset.depth) || 50;
+            var doorCount = parseInt(container.dataset.doorCount) || 0;
+            var hasFloor = container.dataset.hasFloor === 'True';
+            var hasCeiling = container.dataset.hasCeiling === 'True';
+            var hasBackWall = container.dataset.hasBackWall === 'True';
+            var hasMezzanine = container.dataset.hasMezzanine === 'True';
+            var hasInternalLighting = container.dataset.hasInternalLighting === 'True';
+            var hasClothingRod = container.dataset.hasClothingRod === 'True';
+            var hasMirror = container.dataset.hasMirror === 'True';
+            var hasBuiltInSocket = container.dataset.hasBuiltInSocket === 'True';
+            var hasPullOutIroningBoard = container.dataset.hasPullOutIroningBoard === 'True';
+            var color = container.dataset.color || 'Белый';
+
+            // Очистка контейнера модального окна
+            var largeContainer = document.getElementById('large-sketch-container');
+            largeContainer.innerHTML = '';
+
+            // Отрисовка большого эскиза
+            drawSketch('large-sketch-container', width, height, depth, doorCount, hasFloor, hasCeiling, hasBackWall, hasMezzanine, hasInternalLighting, hasClothingRod, hasMirror, hasBuiltInSocket, hasPullOutIroningBoard, color, 400, 400);
+
+            // Открытие модального окна
+            try {
+                var modal = new bootstrap.Modal(document.getElementById('largeSketchModal'));
+                modal.show();
+                console.log(`Modal opened for sketch-${id}`);
+            } catch (error) {
+                console.error(`Error opening modal for sketch-${id}:`, error);
+            }
+        }
+    </script>
+}

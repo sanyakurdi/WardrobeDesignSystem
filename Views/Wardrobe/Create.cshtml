@@ -1,0 +1,157 @@
+﻿@model WardrobeDesignSystem.Models.Wardrobe
+
+<h1>Создание шкафа-купе</h1>
+<div class="card shadow-sm p-4">
+    <form asp-action="Create" method="post">
+        <div class="row">
+            <div class="col-md-6">
+                <h4>Размеры (см)</h4>
+                <div class="mb-3">
+                    <label asp-for="Width" class="form-label">Ширина</label>
+                    <input asp-for="Width" type="number" class="form-control" min="30" max="500" step="0.1" required />
+                    <span asp-validation-for="Width" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Height" class="form-label">Высота</label>
+                    <input asp-for="Height" type="number" class="form-control" min="100" max="350" step="0.1" required />
+                    <span asp-validation-for="Height" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Depth" class="form-label">Глубина</label>
+                    <input asp-for="Depth" type="number" class="form-control" min="30" max="100" step="0.1" required />
+                    <span asp-validation-for="Depth" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h4>Конструкция</h4>
+                <div class="form-check mb-3">
+                    <input asp-for="HasFloor" type="checkbox" class="form-check-input" />
+                    <label class="form-check-label">Наличие пола (+10%)</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="HasCeiling" type="checkbox" class="form-check-input" />
+                    <label class="form-check-label">Наличие потолка (+10%)</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="HasBackWall" type="checkbox" class="form-check-input" />
+                    <label class="form-check-label">Наличие задней стенки (+15%)</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="HasMezzanine" type="checkbox" class="form-check-input" />
+                    <label class="form-check-label">Наличие антресолей (+20%)</label>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <h4>Двери</h4>
+                <div class="mb-3">
+                    <label asp-for="DoorCount" class="form-label">Количество дверей</label>
+                    <input asp-for="DoorCount" type="number" class="form-control" min="1" max="10" required />
+                    <span asp-validation-for="DoorCount" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h4>Материалы и цвет</h4>
+                <div class="mb-3">
+                    <label asp-for="Material" class="form-label">Материал</label>
+                    <select asp-for="Material" class="form-control">
+                        @if (ViewBag.Materials != null && ViewBag.Materials.Count > 0)
+                        {
+                            @foreach (var material in ViewBag.Materials)
+                            {
+                                <option value="@material.Name">@material.Name (@material.PricePerSquareMeter руб/м²)</option>
+                            }
+                        }
+                        else
+                        {
+                            <option value="">Материалы отсутствуют</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Material" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Color" class="form-label">Цвет</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        @foreach (var color in new[] {
+                        new { Name = "Белый", Hex = "#FFFFFF" },
+                        new { Name = "Черный", Hex = "#000000" },
+                        new { Name = "Серый", Hex = "#808080" },
+                        new { Name = "Красный", Hex = "#FF0000" },
+                        new { Name = "Синий", Hex = "#0000FF" },
+                        new { Name = "Зеленый", Hex = "#008000" },
+                        new { Name = "Дуб", Hex = "#8B4513" },
+                        new { Name = "Орех", Hex = "#5C4033" }
+                        })
+                        {
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="radio" name="Color" value="@color.Name" required @(Model != null && Model.Color == color.Name ? "checked" : "") />
+                                <div style="width: 30px; height: 30px; background-color: @color.Hex; border: 1px solid #000;"></div>
+                                <span>@color.Name</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="Color" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <h4>Внутреннее наполнение</h4>
+            <div class="form-check mb-3">
+                <input asp-for="HasInternalLighting" type="checkbox" class="form-check-input" />
+                <label class="form-check-label">Внутреннее освещение (+1000 руб.)</label>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="HasClothingRod" type="checkbox" class="form-check-input" />
+                <label class="form-check-label">Штанга для вешалок (+500 руб.)</label>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="HasMirror" type="checkbox" class="form-check-input" />
+                <label class="form-check-label">Зеркало (+1500 руб.)</label>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="HasBuiltInSocket" type="checkbox" class="form-check-input" />
+                <label class="form-check-label">Встроенная розетка (+800 руб.)</label>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="HasPullOutIroningBoard" type="checkbox" class="form-check-input" />
+                <label class="form-check-label">Выдвижная гладильная доска (+2000 руб.)</label>
+            </div>
+        </div>
+
+        @if (ViewBag.TotalCost != null)
+        {
+            <div class="mb-3">
+                <h4>Финальная стоимость</h4>
+                <p class="text-success">Стоимость шкафа: @ViewBag.TotalCost руб.</p>
+            </div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                Пожалуйста, исправьте ошибки в форме.
+            </div>
+        }
+        <button type="submit" class="btn btn-primary">Создать</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script>
+        // Предотвращение ввода букв в поля чисел
+        document.querySelectorAll('input[type="number"]').forEach(function(input) {
+            input.addEventListener('input', function() {
+                // Удаляем все нечисловые символы, кроме точки и минуса
+                this.value = this.value.replace(/[^0-9.]/g, '');
+            });
+            input.addEventListener('keypress', function(e) {
+                // Запрещаем ввод букв
+                if (!/[0-9.]/.test(e.key)) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}

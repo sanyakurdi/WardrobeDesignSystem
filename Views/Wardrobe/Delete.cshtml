@@ -1,0 +1,30 @@
+﻿@model WardrobeDesignSystem.Models.Wardrobe
+
+<h1>Удаление шкафа</h1>
+<div class="card shadow-sm p-4">
+    <h4>Вы уверены, что хотите удалить этот шкаф?</h4>
+    <dl class="row">
+        <dt class="col-sm-3">Размеры (см)</dt>
+        <dd class="col-sm-9">@Model.Width x @Model.Height x @Model.Depth</dd>
+        <dt class="col-sm-3">Конструкция</dt>
+        <dd class="col-sm-9">
+            Пол: @(Model.HasFloor ? "Да" : "Нет"),
+            Потолок: @(Model.HasCeiling ? "Да" : "Нет"),
+            Задняя стенка: @(Model.HasBackWall ? "Да" : "Нет"),
+            Антресоли: @(Model.HasMezzanine ? "Да" : "Нет")
+        </dd>
+        <dt class="col-sm-3">Материал</dt>
+        <dd class="col-sm-9">@Model.Material</dd>
+        <dt class="col-sm-3">Цвет</dt>
+        <dd class="col-sm-9">@Model.Color</dd>
+        <dt class="col-sm-3">Стоимость</dt>
+        <dd class="col-sm-9">@Model.TotalCost руб.</dd>
+        <dt class="col-sm-3">Заказ</dt>
+        <dd class="col-sm-9">@(Model.Order != null ? Model.Order.ClientName : "Не привязан")</dd>
+    </dl>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Удалить</button>
+        <a asp-action="Index" class="btn btn-secondary">Отмена</a>
+    </form>
+</div>

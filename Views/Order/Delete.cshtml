@@ -1,0 +1,41 @@
+﻿@model WardrobeDesignSystem.Models.Order
+
+<h1>Удаление заказа</h1>
+<div class="card shadow-sm p-4">
+    <h4>Вы уверены, что хотите удалить этот заказ?</h4>
+    <dl class="row">
+        <dt class="col-sm-3">Клиент</dt>
+        <dd class="col-sm-9">@Model.ClientName</dd>
+        <dt class="col-sm-3">Телефон</dt>
+        <dd class="col-sm-9">@Model.ClientPhone</dd>
+        <dt class="col-sm-3">Дата</dt>
+        <dd class="col-sm-9">@Model.OrderDate.ToString("dd.MM.yyyy")</dd>
+        <dt class="col-sm-3">Сумма</dt>
+        <dd class="col-sm-9">@Model.TotalAmount руб.</dd>
+        <dt class="col-sm-3">Шкафы</dt>
+        <dd class="col-sm-9">
+            @if (Model.Wardrobes != null && Model.Wardrobes.Any())
+            {
+                <ul>
+                    @foreach (var wardrobe in Model.Wardrobes)
+                    {
+                        <li>
+                            @wardrobe.Width x @wardrobe.Height x @wardrobe.Depth см,
+                            Материал: @wardrobe.Material,
+                            Цвет: @wardrobe.Color
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <span>Нет шкафов</span>
+            }
+        </dd>
+    </dl>
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Удалить</button>
+        <a asp-action="Index" class="btn btn-secondary">Отмена</a>
+    </form>
+</div>

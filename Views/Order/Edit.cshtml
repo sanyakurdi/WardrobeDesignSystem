@@ -1,0 +1,56 @@
+﻿@model WardrobeDesignSystem.Models.OrderViewModel
+
+<h1>Редактирование заказа</h1>
+<div class="card shadow-sm p-4">
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="Id" />
+        <div class="mb-3">
+            <label asp-for="ClientName" class="form-label">Имя клиента</label>
+            <input asp-for="ClientName" class="form-control" required />
+            <span asp-validation-for="ClientName" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ClientPhone" class="form-label">Телефон клиента</label>
+            <input asp-for="ClientPhone" class="form-control" required />
+            <span asp-validation-for="ClientPhone" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <h4>Выберите шкафы (удерживайте Ctrl для множественного выбора)</h4>
+            <select asp-for="SelectedWardrobeIds" asp-items="Model.AvailableWardrobes" multiple class="form-control">
+                @if (Model.AvailableWardrobes.Count == 0)
+                {
+                    <option value="" disabled selected>Нет доступных шкафов</option>
+                }
+            </select>
+            <span asp-validation-for="SelectedWardrobeIds" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a asp-action="Index" class="btn btn-secondary">Отмена</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Маска для телефона
+            $('#ClientPhone').mask('8(000)000-00-00');
+
+            // Отладка отправки формы
+            $('form').on('submit', function () {
+                var selected = $('#SelectedWardrobeIds').val();
+                console.log('Выбраны шкафы:', selected);
+            });
+        });
+    </script>
+}

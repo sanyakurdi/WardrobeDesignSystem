@@ -1,0 +1,227 @@
+﻿@model IEnumerable<WardrobeDesignSystem.Models.Order>
+
+<h1>Список заказов</h1>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Клиент</th>
+            <th>Телефон</th>
+            <th>Дата</th>
+            <th>Сумма</th>
+            <th>Статус</th>
+            <th>Шкафы</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ClientName</td>
+                <td>@item.ClientPhone</td>
+                <td>@item.OrderDate.ToString("dd.MM.yyyy")</td>
+                <td>@item.TotalAmount руб.</td>
+                <td>@(item.IsPaid ? "Оплачен" : "Не оплачен")</td>
+                <td>
+                    @if (item.Wardrobes != null && item.Wardrobes.Any())
+                    {
+                        <ul>
+                            @foreach (var wardrobe in item.Wardrobes)
+                            {
+                                <li>
+                                    @wardrobe.Width x @wardrobe.Height x @wardrobe.Depth см,
+                                    Материал: @wardrobe.Material,
+                                    Цвет: @wardrobe.Color,
+                                    Стоимость: @wardrobe.TotalCost руб.
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <span>Нет шкафов</span>
+                    }
+                </td>
+                <td>
+                    <div class="d-flex flex-column gap-2">
+                        <div class="d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-primary flex-fill">Редактировать</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger flex-fill">Удалить</a>
+                        </div>
+                        @if (!item.IsPaid)
+                        {
+                            <button class="btn btn-sm btn-success w-100" data-bs-toggle="modal" data-bs-target="#paymentModal" data-order-id="@item.Id" data-client-name="@item.ClientName" data-total-amount="@item.TotalAmount">Внести оплату</button>
+                        }
+                        else
+                        {
+                            var wardrobesData = item.Wardrobes != null && item.Wardrobes.Any()
+                            ? string.Join("|", item.Wardrobes.Select(w => $"{w.Width}x{w.Height}x{w.Depth},{w.Material},{w.Color},{w.TotalCost}"))
+                            : "";
+                            var paymentTime = item.PaymentTime.HasValue ? item.PaymentTime.Value.ToString("dd.MM.yyyy, HH:mm") : "";
+                            <button class="btn btn-sm btn-primary w-100" data-bs-toggle="modal" data-bs-target="#paymentModal" data-order-id="@item.Id" data-client-name="@item.ClientName" data-total-amount="@item.TotalAmount" data-wardrobes="@wardrobesData" data-payment-time="@paymentTime" onclick="showReceiptModal(this)">Чек</button>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<a asp-action="Create" class="btn btn-primary">Создать заказ</a>
+
+<!-- Модальное окно для чека -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="paymentModalLabel">Чек по заказу</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Номер заказа</dt>
+                    <dd class="col-sm-8" id="order-id"></dd>
+                    <dt class="col-sm-4">Имя клиента</dt>
+                    <dd class="col-sm-8" id="client-name"></dd>
+                    <dt class="col-sm-4">Стоимость</dt>
+                    <dd class="col-sm-8" id="total-amount"></dd>
+                    <dt class="col-sm-4">Время оплаты</dt>
+                    <dd class="col-sm-8" id="payment-time"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <div id="payment-form-container">
+                    <form asp-action="Pay" method="post" id="payment-form">
+                        <input type="hidden" name="id" id="form-order-id" />
+                        <button type="submit" class="btn btn-success">Подтвердить оплату</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    </form>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="downloadReceiptAsImage()">Скачать чек</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        let currentWardrobesData = '';
+
+        // Обработка открытия модального окна для оплаты
+        document.addEventListener('shown.bs.modal', function (event) {
+            if (event.target.id === 'paymentModal' && !event.relatedTarget.classList.contains('btn-primary')) {
+                var button = event.relatedTarget;
+                var orderId = button.getAttribute('data-order-id');
+                var clientName = button.getAttribute('data-client-name');
+                var totalAmount = button.getAttribute('data-total-amount');
+
+                // Заполнение данных чека
+                document.getElementById('order-id').textContent = orderId;
+                document.getElementById('client-name').textContent = clientName;
+                document.getElementById('total-amount').textContent = totalAmount + ' руб.';
+                document.getElementById('payment-time').textContent = new Date().toLocaleString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                // Показать форму оплаты
+                document.getElementById('payment-form-container').style.display = 'block';
+                document.getElementById('form-order-id').value = orderId;
+            }
+        });
+
+        // Обработка открытия модального окна для чека
+        function showReceiptModal(button) {
+            var orderId = button.getAttribute('data-order-id');
+            var clientName = button.getAttribute('data-client-name');
+            var totalAmount = button.getAttribute('data-total-amount');
+            var paymentTime = button.getAttribute('data-payment-time') || '';
+            currentWardrobesData = button.getAttribute('data-wardrobes') || '';
+
+            // Заполнение данных чека
+            document.getElementById('order-id').textContent = orderId;
+            document.getElementById('client-name').textContent = clientName;
+            document.getElementById('total-amount').textContent = totalAmount + ' руб.';
+            document.getElementById('payment-time').textContent = paymentTime;
+
+            // Скрыть форму оплаты
+            document.getElementById('payment-form-container').style.display = 'none';
+        }
+
+        // Генерация изображения чека
+        function downloadReceiptAsImage() {
+            // Создаем временный div для чека
+            const receiptDiv = document.createElement('div');
+            receiptDiv.style.width = '300px';
+            receiptDiv.style.height = '600px';
+            receiptDiv.style.background = 'white';
+            receiptDiv.style.color = 'black';
+            receiptDiv.style.fontFamily = 'Arial, sans-serif';
+            receiptDiv.style.fontSize = '12px';
+            receiptDiv.style.padding = '20px';
+            receiptDiv.style.boxSizing = 'border-box';
+
+            // Текст сверху
+            const headerText = `
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <p style="margin: 0; font-size: 16px; font-weight: bold;">Заказ успешно оплачен</p>
+                    <p style="margin: 5px 0;">Спасибо, что выбрали</p>
+                    <p style="margin: 0; font-weight: bold;">"ООО" Мебельные решения</p>
+                </div>
+            `;
+
+            // Данные заказа и шкафов снизу
+            let wardrobesHtml = '';
+            if (currentWardrobesData) {
+                const wardrobes = currentWardrobesData.split('|');
+                wardrobesHtml = '<p style="margin: 8px 0; font-weight: bold;">Шкафы:</p>';
+                wardrobes.forEach((wardrobe, index) => {
+                    const [dimensions, material, color, cost] = wardrobe.split(',');
+                    wardrobesHtml += `
+                        <p style="margin: 6px 0;">
+                            Шкаф ${index + 1}: ${dimensions} см<br>
+                            Материал: ${material}<br>
+                            Цвет: ${color}<br>
+                            Стоимость: ${cost} руб.
+                        </p>
+                    `;
+                });
+            } else {
+                wardrobesHtml = '<p style="margin: 8px 0;">Шкафы: отсутствуют</p>';
+            }
+
+            const orderData = `
+                <div>
+                    <p style="margin: 8px 0;">Номер заказа: ${document.getElementById('order-id').textContent}</p>
+                    <p style="margin: 8px 0;">Имя клиента: ${document.getElementById('client-name').textContent}</p>
+                    <p style="margin: 8px 0;">Стоимость: ${document.getElementById('total-amount').textContent}</p>
+                    <p style="margin: 8px 0;">Время оплаты: ${document.getElementById('payment-time').textContent}</p>
+                    ${wardrobesHtml}
+                </div>
+            `;
+
+            receiptDiv.innerHTML = `${headerText}${orderData}`;
+            document.body.appendChild(receiptDiv);
+
+            // Рендеринг в изображение
+            html2canvas(receiptDiv, {
+                width: 300,
+                height: 600,
+                scale: 2 // Увеличить качество
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `receipt_order_${document.getElementById('order-id').textContent}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                document.body.removeChild(receiptDiv);
+            }).catch(error => {
+                console.error('Ошибка при создании изображения чека:', error);
+                document.body.removeChild(receiptDiv);
+            });
+        }
+    </script>
+}
